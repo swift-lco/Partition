@@ -1,7 +1,7 @@
 import TestFlows
 
-enum PartitionTestSuite: TestFlowRegistry {
-    static let title = "Partition"
+enum PartitionTestSuite {
+    static var suite: TestSuite { TestSuite("partition", title: "Partition", tests: flows) }
 
-    static let flows: [TestFlow] = PartitionKeyFlows.flows
+    static let flows: [Test] = PartitionKeyFlows.flows
 }

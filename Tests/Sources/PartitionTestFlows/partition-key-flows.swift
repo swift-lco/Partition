@@ -66,13 +66,13 @@ enum PartitionKeyFlows {
         } catch let error as PartitionError {
             return error
         } catch {
-            throw TestFlowAssertionFailure(label: label, message: "expected a PartitionError, got \(error)")
+            throw TestAssertionFailure(label: label, message: "expected a PartitionError, got \(error)")
         }
-        throw TestFlowAssertionFailure(label: label, message: "expected a PartitionError, nothing was thrown")
+        throw TestAssertionFailure(label: label, message: "expected a PartitionError, nothing was thrown")
     }
 
-    static let flows: [TestFlow] = [
-        TestFlow("key-validation", tags: ["keys"]) {
+    static let flows: [Test] = [
+        Test("key-validation", tags: ["keys"]) {
             // PartitionKey("…") with a literal is a literal conversion (a bad literal traps);
             // runtime strings go through parse, which throws.
             try Expect.equal(try PartitionKey.parse("billing").raw, "billing", "valid key")
@@ -85,7 +85,7 @@ enum PartitionKeyFlows {
             return []
         },
 
-        TestFlow("fallback-candidates", tags: ["keys", "map"]) {
+        Test("fallback-candidates", tags: ["keys", "map"]) {
             let onlyOld = try configured(existing: [oldFolder])
             try Expect.equal(rendered(try onlyOld.path("billing")), oldFolder, "only the old folder exists: fallback")
 
@@ -97,7 +97,7 @@ enum PartitionKeyFlows {
             return [.field("fallback", oldFolder)]
         },
 
-        TestFlow("alias-resolution", tags: ["keys", "aliases"]) {
+        Test("alias-resolution", tags: ["keys", "aliases"]) {
             let partitions = try configured(existing: [oldFolder])
             try Expect.equal(
                 rendered(try partitions.path("billing-old")),
@@ -107,7 +107,7 @@ enum PartitionKeyFlows {
             return []
         },
 
-        TestFlow("child-under-fallback-parent", tags: ["keys", "segments"]) {
+        Test("child-under-fallback-parent", tags: ["keys", "segments"]) {
             let old = try configured(existing: [oldFolder])
             try Expect.equal(rendered(try old.path("billing-env")), oldFolder + "/env", "segment under the fallback")
 
@@ -117,14 +117,14 @@ enum PartitionKeyFlows {
             return []
         },
 
-        TestFlow("lookup-failures", tags: ["keys", "errors"]) {
+        Test("lookup-failures", tags: ["keys", "errors"]) {
             let partitions = try configured(existing: [])
             try Expect.equal(try error("unknown key") { _ = try partitions.path("nope") }, .unknownKey("nope"), "unknown key")
             try Expect.equal(try error("unmapped key") { _ = try partitions.path("nginx") }, .notMapped("nginx"), "declared but not mapped")
             return []
         },
 
-        TestFlow("map-validation", tags: ["map", "errors"]) {
+        Test("map-validation", tags: ["map", "errors"]) {
             try Expect.equal(
                 try error("machine mismatch") { _ = try configured(existing: [], hostname: "other-host") },
                 .machineMismatch(map: "test-host", host: "other-host"),
@@ -147,7 +147,7 @@ enum PartitionKeyFlows {
             return []
         },
 
-        TestFlow("catalog-validation", tags: ["catalog", "errors"]) {
+        Test("catalog-validation", tags: ["catalog", "errors"]) {
             try Expect.equal(
                 try error("duplicate key") { _ = try PartitionCatalog([.init(key: "a"), .init(key: "a")]) },
                 .duplicateKey("a"),
@@ -176,7 +176,7 @@ enum PartitionKeyFlows {
             return []
         },
 
-        TestFlow("configuration-directory", tags: ["configuration"]) {
+        Test("configuration-directory", tags: ["configuration"]) {
             try Expect.equal(
                 PartitionConfiguration.directory(environment: ["PARTITION_CONFIG": "/tmp/partition-test"]).path,
                 "/tmp/partition-test",
@@ -195,7 +195,7 @@ enum PartitionKeyFlows {
             return []
         },
 
-        TestFlow("translate-from-other-layout", tags: ["map", "translate"]) {
+        Test("translate-from-other-layout", tags: ["map", "translate"]) {
             // A former layout under the same root, with a historical rename as an extra candidate.
             let former = """
             import Partition;
@@ -235,7 +235,7 @@ enum PartitionKeyFlows {
             return []
         },
 
-        TestFlow("live-configuration", tags: ["configuration", "live"]) {
+        Test("live-configuration", tags: ["configuration", "live"]) {
             let directory = PartitionConfiguration.directory()
             let addressesFile = directory.appendingPathComponent(PartitionConfiguration.addressesFile)
             guard FileManager.default.fileExists(atPath: addressesFile.path) else {
@@ -252,13 +252,13 @@ enum PartitionKeyFlows {
             ]
         },
 
-        TestFlow("frame-rejects-unknown-fields", tags: ["configuration", "frame"]) {
+        Test("frame-rejects-unknown-fields", tags: ["configuration", "frame"]) {
             let typo = addresses.replacingOccurrences(of: ".aliases =", with: ".alias =")
             let failure = try error("typo") {
                 _ = try PartitionConfiguration.parse(addresses: typo, map: map, hostname: "test-host", exists: { _ in false })
             }
             guard case .invalidConfiguration(let file, _) = failure else {
-                throw TestFlowAssertionFailure(label: "typo", message: "expected invalidConfiguration, got \(failure)")
+                throw TestAssertionFailure(label: "typo", message: "expected invalidConfiguration, got \(failure)")
             }
             try Expect.equal(file, PartitionConfiguration.addressesFile, "reported against addresses.frame")
             return []
